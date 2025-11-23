@@ -1,0 +1,133 @@
+-- Creating data tables
+-------------------------------
+CREATE TABLE klientas (
+    kliento_ID serial,
+    vardas varchar ( 20 ) NOT NULL,
+    pavarde varchar ( 20 ) NOT NULL,
+    el_pastas varchar ( 30 ) NOT NULL CHECK (el_pastas LIKE '%@%'),
+    telefonas char ( 13 ) NOT NULL CHECK (telefonas LIKE '+370%' AND LEN(telefonas) = 13) ,
+    PRIMARY KEY (kliento_ID)
+);
+
+CREATE TABLE uzsakymas (
+    uzsakymo_ID serial,
+    uzsakymo_pradzia TIMESTAMP NOT NULL DEFAULT NOW(),
+    uzsakymo_pabaiga TIMESTAMP,
+    apmokejimas BOOLEAN NOT NULL DEFAULT FALSE,
+    kliento_ID int NOT NULL,
+    PRIMARY KEY (uzsakymo_ID)
+);
+
+CREATE TABLE uzsakymo_elementas (
+    ID serial,
+    uzsakymo_ID int NOT NULL,
+    prekes_ID int NOT NULL,
+    kiekis smallint NOT NULL DEFAULT 1,
+    tipas varchar( 7 ) NOT NULL CHECK (tipas IN ('deze', 'puokste')),
+    PRIMARY KEY (ID)
+);
+
+CREATE TABLE preke (
+    prekes_ID serial,
+    pavadinimas char ( 12 ) NOT NULL,
+    tipas char ( 8 ) CHECK (tipas IN ('dirbtine', 'gyva')),
+    kaina numeric( 3,2 ) NOT NULL CHECK(kaina > 0),
+    spalva varchar( 9 ) NOT NULL,
+    prekes_kiekis smallint NOT NULL CHECK(kiekis > 0),
+    PRIMARY KEY (prekes_ID)
+);
+
+-- Adding foreing keys
+------------------------------------------- 
+
+ALTER TABLE uzsakymas
+ADD CONSTRAINT kliento_fk
+FOREIGN KEY (kliento_ID)
+REFERENCES klientas (kliento_ID)
+ON DELETE CASCADE;
+
+ALTER TABLE uzsakymo_elementas
+ADD CONSTRAINT prekes_fk
+FOREIGN KEY (prekes_ID)
+REFERENCES preke (prekes_ID)
+ON DELETE CASCADE;
+
+ALTER TABLE uzsakymo_elementas
+ADD CONSTRAINT uzsakymo_fk
+FOREIGN KEY (uzsakymo_ID)
+REFERENCES uzsakymas(ID)
+ON DELETE CASCADE;
+
+--Creating index
+----------------------------------------
+
+CREATE UNIQUE INDEX Idx_telefonas ON klientas(telefonas);
+CREATE INDEX idx_apmokejimas ON uzsakymas(apmokejimas);
+
+--Inserting data
+----------------------------------------------------
+
+INSERT INTO klientas (vardas, pavarde, el_pastas, telefonas)
+VALUES ('Kipras', 'Nenius', 'tvarte.gyvuliai@gmail.com', +370632157742),
+       ('Pavel', 'Gavelis', 'Pavel.Gavel@gmail.com', +37061545943), 
+       ('Jonas', 'Basanavicius', 'Jbasanke@gmail.com', +37063336548), 
+       ('Bite', 'Nemune', 'pikta.bite@gmail.com', +37065503441);  
+
+
+INSERT INTO uzsakymas (kliento_id)
+VALUES (1),
+       (2),
+       (3),
+       (4);
+
+INSERT INTO preke (prekes_ID, pavadinimas, tipas, kaina, spalva,prekes_kiekis)
+VALUES (123, 'Tulpe', 'gyva', 0.80, 'raudona', 69),
+       (124, 'Roze', 'dirbtine', 1.05, 'raudona', 83),
+       (125, 'Gvazdikas', 'dirbtine', 0.75, 'rozine', 78),
+       (126, 'Bijunas', 'gyva', 1.00, 'balta', 25);     
+
+INSERT INTO uzsakymo_elementas(uzsakymo_ID, prekes_ID, kiekis, tipas)
+VALUES (1, 123, 4,'puokste'),
+       (2, 124, 2,'deze'),
+       (3, 125, 4,'puokste'),
+       (4, 126, 2,'deze');
+
+--Creating virtual tables
+-----------------------------------------------
+
+CREATE VIEW dirbtines_geles
+            (pavadinimas, spalva, kaina, prekes_kiekis)
+AS SELECT pavadinimas, spalva, kaina, prekes_kiekis
+    FROM preke
+    WHERE tipas = 'dirbtine';
+
+CREATE VIEW gyvos_geles
+            (pavadinimas, spalva, kaina, prekes_kiekis)
+AS SELECT pavadinimas, spalva, kaina, prekes_kiekis 
+    FROM preke
+    WHERE tipas = 'gyva';
+
+
+CREATE VIEW bendra_suma
+AS SELECT uzsakymo_ID, SUM(uzsakymo_elementas.kiekis*preke.kaina) AS "kaina"
+    FROM uzsakymo_elementas, preke 
+    WHERE uzsakymo_elementas.prekes_ID = preke_ID
+    GROUP BY uzsakymo_elementas.uzsakymo_ID;
+    
+-- Data manipulation
+----------------------------------------------------------
+-- SELECT * FROM klientas;
+-- SELECT * FROM uzsakymas;
+-- SELECT * FROM uzsakymo_elementas;
+-- SELECT * FROM preke;
+-- SELECT * FROM bendra_suma;
+
+-- DELETE FROM 
+
+
+-- UPDATE preke SET kaina = kaina + 0,10
+    WHERE tipas = 'gyva';
+-- UPDATE preke SET kiekis = kiekis + 20
+    WHERE pavadinimas = 'bijunas';
+-- UPDATE uzsakymas SET uzsakymo_pabaiga = CURRENT_TIMESTAMP
+    WHERE uzsakymo_ID = <kazkoks numeris> ;
